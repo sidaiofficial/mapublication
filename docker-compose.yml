@@ -1,0 +1,12 @@
+services:
+  maa-akshara:
+    build: .
+    container_name: maa-akshara-platform
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    env_file:
+      - ./server/.env
+    volumes:
+      - ./server/storage:/app/server/storage
+      - ./server/data:/app/server/data
