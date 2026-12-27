@@ -11,16 +11,24 @@ import {
   ShieldCheck,
   LogOut,
   BookOpen,
+  Heart,
+  ShoppingCart,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
+import { useStore } from '../context/StoreContext.jsx';
 import { apiRequest } from '../lib/api.js';
 import { formatInr } from '../lib/format.js';
 
 const NAV_LINKS = [
   { to: '/', label: 'Home' },
-  { to: '/journals', label: 'Journal Library' },
+  { to: '/journals', label: 'Journals' },
+  { to: '/books', label: 'Books' },
   { to: '/categories', label: 'Categories' },
+  { to: '/authors', label: 'Authors' },
+  { to: '/publish', label: 'Publish' },
+  { to: '/blog', label: 'Blog' },
+  { to: '/events', label: 'Events' },
   { to: '/about', label: 'About' },
   { to: '/contact', label: 'Contact' },
 ];
@@ -48,6 +56,7 @@ export function BrandLogo({ compact = false }) {
 export function Layout({ children }) {
   const { user, isAdmin, logout } = useAuth();
   const { dark, toggleTheme } = useTheme();
+  const { cartCount, wishlistCount } = useStore();
   const navigate = useNavigate();
 
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -140,6 +149,34 @@ export function Layout({ children }) {
           </form>
 
           <div className="ml-auto flex items-center gap-2">
+            <Link
+              to="/wishlist"
+              title="Wishlist"
+              className="relative flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-slate-200 transition hover:border-gold hover:text-gold"
+              aria-label="Wishlist"
+            >
+              <Heart className="h-4 w-4" />
+              {wishlistCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-gold px-1 text-[9px] font-bold text-navy">
+                  {wishlistCount}
+                </span>
+              )}
+            </Link>
+
+            <Link
+              to="/cart"
+              title="Cart"
+              className="relative flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-slate-200 transition hover:border-gold hover:text-gold"
+              aria-label="Shopping cart"
+            >
+              <ShoppingCart className="h-4 w-4" />
+              {cartCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-gold px-1 text-[9px] font-bold text-navy">
+                  {cartCount}
+                </span>
+              )}
+            </Link>
+
             <button
               onClick={toggleTheme}
               title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -354,21 +391,24 @@ export function Layout({ children }) {
             <p className="font-devanagari text-sm text-gold">माँ अक्षरा प्रकाशन</p>
           </div>
           <div>
-            <h3 className="font-serif text-base font-semibold text-white mb-3">Explore</h3>
+            <h3 className="font-serif text-base font-semibold text-white mb-3">Shop &amp; Explore</h3>
             <ul className="space-y-2 text-sm text-slate-400">
               <li><Link to="/journals" className="hover:text-gold">Journal Library</Link></li>
-              <li><Link to="/categories" className="hover:text-gold">Browse Categories</Link></li>
-              <li><Link to="/about" className="hover:text-gold">About Publisher</Link></li>
-              <li><Link to="/contact" className="hover:text-gold">Contact Editorial Desk</Link></li>
+              <li><Link to="/books" className="hover:text-gold">All Books</Link></li>
+              <li><Link to="/best-sellers" className="hover:text-gold">Best Sellers</Link></li>
+              <li><Link to="/new-arrivals" className="hover:text-gold">New Arrivals</Link></li>
+              <li><Link to="/orders" className="hover:text-gold">Track an Order</Link></li>
             </ul>
           </div>
           <div>
-            <h3 className="font-serif text-base font-semibold text-white mb-3">Reader Account</h3>
+            <h3 className="font-serif text-base font-semibold text-white mb-3">Publish &amp; Community</h3>
             <ul className="space-y-2 text-sm text-slate-400">
-              <li><Link to="/login" className="hover:text-gold">Sign In</Link></li>
-              <li><Link to="/register" className="hover:text-gold">Create Account</Link></li>
-              <li><Link to="/dashboard" className="hover:text-gold">My Purchased Journals</Link></li>
-              <li><Link to="/dashboard?tab=payments" className="hover:text-gold">Payment History</Link></li>
+              <li><Link to="/publish" className="hover:text-gold">Publish Your Book</Link></li>
+              <li><Link to="/publish/manuscript" className="hover:text-gold">Submit Manuscript</Link></li>
+              <li><Link to="/publish/bulk-order" className="hover:text-gold">Bulk Orders</Link></li>
+              <li><Link to="/blog" className="hover:text-gold">Blog</Link></li>
+              <li><Link to="/events" className="hover:text-gold">Events</Link></li>
+              <li><Link to="/faq" className="hover:text-gold">FAQ</Link></li>
             </ul>
           </div>
           <div>
@@ -376,6 +416,7 @@ export function Layout({ children }) {
             <ul className="space-y-2 text-sm text-slate-400">
               <li><Link to="/policy/privacy" className="hover:text-gold">Privacy Policy</Link></li>
               <li><Link to="/policy/terms" className="hover:text-gold">Terms &amp; Conditions</Link></li>
+              <li><Link to="/policy/shipping" className="hover:text-gold">Shipping Policy</Link></li>
               <li><Link to="/policy/refund" className="hover:text-gold">Refund &amp; Cancellation</Link></li>
               <li><Link to="/policy/copyright" className="hover:text-gold">Copyright &amp; View-Only Notice</Link></li>
             </ul>

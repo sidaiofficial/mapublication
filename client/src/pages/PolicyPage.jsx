@@ -25,6 +25,13 @@ const POLICIES = {
       'If a payment was debited from your bank account without activating access (duplicate or failed settlement), please contact editorial@maaakshara.in with your Razorpay Order ID and we will verify and resolve or refund within 5–7 business days.',
     ],
   },
+  shipping: {
+    title: 'Shipping Policy',
+    body: [
+      'Digital research journals are read securely online inside the Maa Akshara browser reader, so no physical shipping is required and access activates instantly after payment verification.',
+      'Delivery terms, courier partners, and dispatch timelines for printed books and bulk orders will be finalized and published here before print checkout goes live.',
+    ],
+  },
   copyright: {
     title: 'Copyright & View-Only Access Notice',
     body: [

@@ -16,6 +16,8 @@ import { apiRequest } from '../lib/api.js';
 import { JournalCard } from '../components/JournalCard.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { formatInr } from '../lib/format.js';
+import { SAMPLE_BOOKS, BLOG_POSTS } from '../data/catalog.js';
+import { BookCard } from './BooksPage.jsx';
 
 export function HomePage() {
   const [journals, setJournals] = useState([]);
@@ -440,7 +442,71 @@ export function HomePage() {
       </section>
 
       {/* ── Newsletter Banner ─────────────────────────────────────── */}
-      <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+      <section className="border-t border-[#e2e4ea] bg-white py-16 dark:border-[#24325a] dark:bg-[#0e172e]">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 space-y-14">
+          {/* Books Catalog Preview */}
+          <div>
+            <div className="mb-8 flex items-end justify-between gap-4">
+              <div>
+                <h2 className="font-serif text-3xl font-bold text-navy dark:text-white">
+                  Featured Books <span className="text-sm font-sans font-normal text-slate-400">(Sample)</span>
+                </h2>
+                <div className="gold-rule" />
+              </div>
+              <Link
+                to="/books"
+                className="inline-flex items-center gap-1 text-sm font-semibold text-royal hover:text-gold dark:text-gold"
+              >
+                Explore bookstore
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {SAMPLE_BOOKS.slice(0, 4).map((b) => (
+                <BookCard key={b.id} book={b} />
+              ))}
+            </div>
+          </div>
+
+          {/* Latest Blog Preview */}
+          <div>
+            <div className="mb-6 flex items-end justify-between gap-4">
+              <div>
+                <h2 className="font-serif text-3xl font-bold text-navy dark:text-white">
+                  Latest from the Blog
+                </h2>
+                <div className="gold-rule" />
+              </div>
+              <Link
+                to="/blog"
+                className="inline-flex items-center gap-1 text-sm font-semibold text-royal hover:text-gold dark:text-gold"
+              >
+                All articles
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+            <div className="grid gap-5 md:grid-cols-2">
+              {BLOG_POSTS.map((post) => (
+                <Link
+                  key={post.slug}
+                  to={`/blog/${post.slug}`}
+                  className="card-editorial group p-5 hover:border-gold hover:shadow-editorial"
+                >
+                  <span className="rounded-full bg-gold px-2.5 py-0.5 text-[10px] font-bold text-navy">
+                    {post.tag}
+                  </span>
+                  <h3 className="mt-2 font-serif text-xl font-bold text-navy group-hover:text-royal dark:text-white dark:group-hover:text-gold">
+                    {post.title}
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{post.excerpt}</p>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
         <div className="rounded-3xl bg-gradient-to-br from-navy via-navy-soft to-navy-deep px-6 py-12 text-center text-white shadow-editorial sm:px-12">
           <h2 className="font-serif text-3xl font-bold">Stay Updated on New Issues</h2>
           <p className="mx-auto mt-2 max-w-xl text-sm text-slate-300">

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { ThemeProvider } from './context/ThemeContext.jsx';
+import { StoreProvider } from './context/StoreContext.jsx';
 import { ToastProvider } from './components/Toast.jsx';
 import App from './App.jsx';
 import './index.css';
@@ -13,7 +14,9 @@ createRoot(document.getElementById('root')).render(
       <ThemeProvider>
         <ToastProvider>
           <AuthProvider>
-            <App />
+            <StoreProvider>
+              <App />
+            </StoreProvider>
           </AuthProvider>
         </ToastProvider>
       </ThemeProvider>

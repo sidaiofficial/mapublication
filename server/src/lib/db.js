@@ -917,22 +917,26 @@ export const db = {
       const { data, error } = await supabaseAdmin
         .from('user_journal_access')
         .select('*')
-        .eq('user_id', userId);
+        .eq('user_id', userId)
+        .is('revoked_at', null);
       if (error) throw error;
       return data || [];
     }
     const store = await loadLocalDb();
-    return store.user_journal_access.filter((a) => a.user_id === userId);
+    return store.user_journal_access.filter((a) => a.user_id === userId && !a.revoked_at);
   },
 
   async listAllAccess() {
     if (useSupabase) {
-      const { data, error } = await supabaseAdmin.from('user_journal_access').select('*');
+      const { data, error } = await supabaseAdmin
+        .from('user_journal_access')
+        .select('*')
+        .is('revoked_at', null);
       if (error) throw error;
       return data || [];
     }
     const store = await loadLocalDb();
-    return [...store.user_journal_access];
+    return store.user_journal_access.filter((a) => !a.revoked_at);
   },
 
   async grantJournalAccess({ user_id, journal_id, payment_id = null, granted_via = 'purchase', expires_at = null }) {
@@ -940,7 +944,16 @@ export const db = {
       const { data, error } = await supabaseAdmin
         .from('user_journal_access')
         .upsert(
-          { user_id, journal_id, payment_id, granted_via, expires_at, granted_at: nowIso() },
+          {
+            user_id,
+            journal_id,
+            payment_id,
+            granted_via,
+            expires_at,
+            granted_at: nowIso(),
+            revoked_at: null,
+            revoked_by: null,
+          },
           { onConflict: 'user_id,journal_id' }
         )
         .select()
