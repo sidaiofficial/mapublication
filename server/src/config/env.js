@@ -28,8 +28,8 @@ export const env = {
   readerTokenTtlSeconds: Number(process.env.READER_TOKEN_TTL_SECONDS || 300),
   cookieSecure: process.env.COOKIE_SECURE === 'true' || isProd,
 
-  defaultAdminEmail: process.env.DEFAULT_ADMIN_EMAIL || 'admin@maaakshara.in',
-  defaultAdminPassword: process.env.DEFAULT_ADMIN_PASSWORD || 'Admin@123456',
+  defaultAdminEmail: process.env.DEFAULT_ADMIN_EMAIL || 'maaaksharapublication@gmail.com',
+  defaultAdminPassword: process.env.DEFAULT_ADMIN_PASSWORD || 'MaaAkshara@2026',
 
   supabaseUrl: process.env.SUPABASE_URL || '',
   supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
@@ -40,10 +40,16 @@ export const env = {
   razorpayKeyId: process.env.RAZORPAY_KEY_ID || '',
   razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET || '',
   razorpayWebhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET || '',
+
+  resendApiKey: process.env.RESEND_API_KEY || '',
+  resendFromEmail:
+    process.env.RESEND_FROM_EMAIL || 'Maa Akshara Publications <onboarding@resend.dev>',
+  mailFrom: process.env.MAIL_FROM || 'editorial@maaakshara.in',
 };
 
 export const useSupabase = Boolean(env.supabaseUrl && env.supabaseServiceRoleKey);
 export const useLiveRazorpay = Boolean(env.razorpayKeyId && env.razorpayKeySecret);
+export const useResend = Boolean(env.resendApiKey);
 
 if (isProd && (!env.jwtSecret || !env.readerTokenSecret)) {
   throw new Error('JWT_SECRET and READER_TOKEN_SECRET must be set in production.');

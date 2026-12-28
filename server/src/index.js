@@ -5,7 +5,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
-import { env, PROJECT_ROOT, useSupabase, useLiveRazorpay } from './config/env.js';
+import { env, PROJECT_ROOT, useSupabase, useLiveRazorpay, useResend } from './config/env.js';
 import { db } from './lib/db.js';
 import { resolveLocalPublicAsset } from './lib/storage.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -93,6 +93,7 @@ app.get('/api/health', (_req, res) => {
     service: 'Maa Akshara Publications API',
     database: useSupabase ? 'supabase' : 'local-json',
     payments: useLiveRazorpay ? 'razorpay' : env.allowDemoMode ? 'demo-sandbox' : 'unconfigured',
+    email: useResend ? 'resend' : 'disabled',
     timestamp: new Date().toISOString(),
   });
 });
@@ -140,6 +141,7 @@ async function start() {
       `\n[Maa Akshara Server] Running on http://localhost:${env.port}\n` +
         `  • Database : ${useSupabase ? 'Supabase PostgreSQL' : 'Local persistent JSON store'}\n` +
         `  • Payments : ${useLiveRazorpay ? 'Razorpay Live/Test' : env.allowDemoMode ? 'Sandbox Demo Checkout' : 'Unconfigured'}\n` +
+        `  • Email    : ${useResend ? 'Resend API' : 'Disabled'}\n` +
         `  • CORS     : ${env.clientUrl}\n`
     );
   });

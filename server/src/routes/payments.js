@@ -4,6 +4,7 @@ import Razorpay from 'razorpay';
 import { z } from 'zod';
 import { env, useLiveRazorpay } from '../config/env.js';
 import { db } from '../lib/db.js';
+import { sendPaymentReceiptEmail } from '../lib/email.js';
 import {
   verifyRazorpaySignature,
   verifyWebhookSignature,
@@ -36,6 +37,7 @@ const verifySchema = z.object({
 });
 
 async function activateEntitlement(payment) {
+  let itemTitle = payment.metadata?.journal_title || payment.metadata?.plan_name || 'Journal Access';
   if (payment.payment_type === 'journal' && payment.journal_id) {
     await db.grantJournalAccess({
       user_id: payment.user_id,
@@ -47,6 +49,7 @@ async function activateEntitlement(payment) {
   } else if (payment.payment_type === 'subscription' && payment.plan_id) {
     const plan = await db.findPlanById(payment.plan_id);
     if (plan) {
+      itemTitle = plan.name;
       await db.createSubscription({
         user_id: payment.user_id,
         plan_id: plan.id,
@@ -55,6 +58,13 @@ async function activateEntitlement(payment) {
       });
     }
   }
+
+  // Fire-and-forget receipt email via Resend
+  db.findUserById(payment.user_id)
+    .then((u) => {
+      if (u) return sendPaymentReceiptEmail({ user: u, payment, itemTitle });
+    })
+    .catch(() => {});
 }
 
 // ── Public checkout config (never exposes secrets!) ───────────────────────────

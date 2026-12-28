@@ -31,6 +31,7 @@ export function SecureReaderPage() {
 
   const canvasRef = useRef(null);
   const viewerRef = useRef(null);
+  const stageRef = useRef(null);
   const renderTaskRef = useRef(null);
 
   const [session, setSession] = useState(null);
@@ -86,6 +87,17 @@ export function SecureReaderPage() {
         const start = Math.min(Math.max(1, sess.last_page || 1), doc.numPages);
         setPageNum(start);
         setPageInput(String(start));
+
+        // Responsive auto fit-to-width for phones, tablets, laptops & desktops
+        try {
+          const firstPage = await doc.getPage(start);
+          const baseVp = firstPage.getViewport({ scale: 1 });
+          const availW = Math.max(280, (stageRef.current?.clientWidth || window.innerWidth) - 32);
+          const fitScale = Math.min(1.45, Math.max(0.55, +(availW / baseVp.width).toFixed(2)));
+          setScale(fitScale);
+        } catch {
+          // keep default scale
+        }
       } catch (err) {
         if (!active) return;
         if (err.status === 402) {
@@ -523,7 +535,10 @@ export function SecureReaderPage() {
         )}
 
         {/* Canvas Scroll Area */}
-        <div className="relative flex-1 overflow-auto p-4 sm:p-8 flex justify-center items-start">
+        <div
+          ref={stageRef}
+          className="relative flex-1 overflow-auto p-3 sm:p-6 lg:p-8 flex justify-center items-start"
+        >
           <div
             className={`relative rounded-lg shadow-2xl transition duration-200 ${
               nightMode ? 'invert hue-rotate-180 contrast-90' : ''

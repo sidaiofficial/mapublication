@@ -30,7 +30,7 @@ import {
   Tooltip,
   CartesianGrid,
 } from 'recharts';
-import { apiRequest, getStoredToken } from '../lib/api.js';
+import { apiRequest, getStoredToken, resolveApiPath } from '../lib/api.js';
 import { useToast } from '../components/Toast.jsx';
 import { formatInr, formatPaise, formatDate, formatDateTime } from '../lib/format.js';
 
@@ -58,6 +58,7 @@ const EMPTY_JOURNAL_FORM = {
   publisher: 'Maa Akshara Group of Publications',
   price_inr: 99,
   mrp_inr: 199,
+  preview_page: 1,
   category_id: '',
   cover_url: '',
   preview_image_url: '',
@@ -170,6 +171,7 @@ export function AdminPage() {
       publisher: j.publisher || 'Maa Akshara Group of Publications',
       price_inr: j.price_inr ?? 99,
       mrp_inr: j.mrp_inr ?? 199,
+      preview_page: 1,
       category_id: j.category_id || '',
       cover_url: j.cover_url || '',
       preview_image_url: j.preview_image_url || '',
@@ -194,7 +196,9 @@ export function AdminPage() {
     setSaving(true);
     try {
       const fd = new FormData();
-      Object.entries(jForm).forEach(([k, v]) => {
+      const priceNum = Math.max(0, Number(jForm.price_inr) || 0);
+      const mrpNum = Number(jForm.mrp_inr) > 0 ? Math.max(Number(jForm.mrp_inr), priceNum) : priceNum;
+      Object.entries({ ...jForm, price_inr: priceNum, mrp_inr: mrpNum }).forEach(([k, v]) => {
         if (k === 'id' || k === 'toc') return;
         fd.append(k, String(v ?? ''));
       });
@@ -308,7 +312,7 @@ export function AdminPage() {
   // ── CSV Download with Auth Header ──────────────────────────────────
   const exportPaymentsCsv = async () => {
     try {
-      const res = await fetch('/api/admin/payments/export.csv', {
+      const res = await fetch(resolveApiPath('/api/admin/payments/export.csv'), {
         headers: { Authorization: `Bearer ${getStoredToken()}` },
         credentials: 'include',
       });
@@ -561,6 +565,9 @@ export function AdminPage() {
                               <td className="px-4 py-3 text-[11px] space-y-0.5">
                                 <div className={j.has_pdf ? 'text-emerald-600' : 'text-rose-500'}>
                                   {j.has_pdf ? '● Full PDF ready' : '○ Missing PDF'}
+                                </div>
+                                <div className={j.has_preview_pdf || j.preview_image_url ? 'text-royal dark:text-gold' : 'text-slate-400'}>
+                                  {j.has_preview_pdf || j.preview_image_url ? '● Index preview' : '○ No preview'}
                                 </div>
                                 <div className="text-slate-400">
                                   {j.toc?.length || 0} TOC items
@@ -950,12 +957,16 @@ export function AdminPage() {
                                   <select
                                     value={s.status}
                                     onChange={async (e) => {
-                                      await apiRequest(`/admin/subscriptions/${s.id}`, {
-                                        method: 'PATCH',
-                                        body: { status: e.target.value },
-                                      });
-                                      notify('Subscription updated.', 'success');
-                                      loadTab('subscriptions');
+                                      try {
+                                        await apiRequest(`/admin/subscriptions/${s.id}`, {
+                                          method: 'PATCH',
+                                          body: { status: e.target.value },
+                                        });
+                                        notify('Subscription updated.', 'success');
+                                        loadTab('subscriptions');
+                                      } catch (err) {
+                                        notify(err.message, 'error');
+                                      }
                                     }}
                                     className="input-field py-1 text-xs w-auto"
                                   >
@@ -1000,12 +1011,16 @@ export function AdminPage() {
                             <select
                               value={m.status}
                               onChange={async (e) => {
-                                await apiRequest(`/admin/messages/${m.id}`, {
-                                  method: 'PATCH',
-                                  body: { status: e.target.value },
-                                });
-                                notify('Status updated.', 'success');
-                                loadTab('messages');
+                                try {
+                                  await apiRequest(`/admin/messages/${m.id}`, {
+                                    method: 'PATCH',
+                                    body: { status: e.target.value },
+                                  });
+                                  notify('Status updated.', 'success');
+                                  loadTab('messages');
+                                } catch (err) {
+                                  notify(err.message, 'error');
+                                }
                               }}
                               className="input-field py-1 text-xs w-auto"
                             >
@@ -1174,21 +1189,40 @@ export function AdminPage() {
               </div>
 
               {/* File Uploads */}
-              <div className="rounded-xl border border-gold/35 bg-paper p-4 dark:bg-[#0d162c] space-y-3">
+              <div className="rounded-xl border-2 border-gold/45 bg-paper p-4 dark:bg-[#0d162c] space-y-3">
                 <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-navy dark:text-gold">
                   <Upload className="h-4 w-4" />
-                  Upload Assets &amp; Private PDF
+                  Upload Journal PDF &amp; Assets
+                </p>
+                <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+                  When you upload the full journal PDF, we automatically store it privately, detect
+                  total pages, and extract <strong>only the chosen Index/Preview page</strong> so
+                  unpaid visitors can never access the rest of the journal.
                 </p>
                 <div className="grid gap-3 sm:grid-cols-2 text-xs">
                   <label className="block">
                     <span className="font-semibold text-navy dark:text-white">
-                      Full Journal PDF (Private Storage)
+                      Full Journal PDF (Private, max 50 MB) {!jForm.id ? '*' : ''}
                     </span>
                     <input
                       type="file"
                       accept="application/pdf"
+                      required={!jForm.id}
                       onChange={(e) => setJFiles({ ...jFiles, full_pdf: e.target.files?.[0] || null })}
                       className="mt-1 block w-full text-xs"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="font-semibold text-navy dark:text-white">
+                      Free Index / Preview Page #
+                    </span>
+                    <input
+                      type="number"
+                      min="1"
+                      value={jForm.preview_page}
+                      onChange={(e) => setJForm({ ...jForm, preview_page: e.target.value })}
+                      placeholder="1 (or 2 if page 1 is cover)"
+                      className="input-field mt-1 py-1.5 text-xs"
                     />
                   </label>
                   <label className="block">
@@ -1492,15 +1526,20 @@ export function AdminPage() {
                   <div key={j.id} className="flex items-center justify-between py-2.5 text-sm">
                     <span className="truncate pr-3 font-medium">{j.title}</span>
                     <button
+                      type="button"
                       onClick={async () => {
-                        await apiRequest(`/admin/users/${accessUser.id}/access`, {
-                          method: 'POST',
-                          body: { journal_id: j.id, action: owned ? 'revoke' : 'grant' },
-                        });
-                        notify(owned ? 'Access revoked.' : 'Access granted.', 'success');
-                        const updatedUsers = await apiRequest('/admin/users');
-                        setUsers(updatedUsers.users || []);
-                        setAccessUser(updatedUsers.users.find((x) => x.id === accessUser.id) || null);
+                        try {
+                          await apiRequest(`/admin/users/${accessUser.id}/access`, {
+                            method: 'POST',
+                            body: { journal_id: j.id, action: owned ? 'revoke' : 'grant' },
+                          });
+                          notify(owned ? 'Access revoked.' : 'Access granted.', 'success');
+                          const updatedUsers = await apiRequest('/admin/users');
+                          setUsers(updatedUsers.users || []);
+                          setAccessUser(updatedUsers.users.find((x) => x.id === accessUser.id) || null);
+                        } catch (err) {
+                          notify(err.message, 'error');
+                        }
                       }}
                       className={`rounded-lg px-3 py-1 text-xs font-semibold ${
                         owned

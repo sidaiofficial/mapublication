@@ -1,4 +1,14 @@
-const API_BASE = import.meta.env.VITE_API_URL || '/api';
+const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
+const API_ORIGIN = API_BASE.startsWith('http')
+  ? API_BASE.replace(/\/api$/, '')
+  : '';
+
+export function resolveApiPath(path) {
+  if (!path) return '';
+  if (path.startsWith('http')) return path;
+  if (path.startsWith('/api')) return `${API_ORIGIN}${path}`;
+  return `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
+}
 
 export function getStoredToken() {
   try {
@@ -51,7 +61,7 @@ export async function apiRequest(endpoint, options = {}) {
 
 export async function fetchProtectedPdfBytes(streamPath, readerToken) {
   const token = getStoredToken();
-  const response = await fetch(streamPath, {
+  const response = await fetch(resolveApiPath(streamPath), {
     method: 'GET',
     headers: {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),

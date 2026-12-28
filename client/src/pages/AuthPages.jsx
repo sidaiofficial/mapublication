@@ -57,7 +57,7 @@ export function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="input-field pl-10"
+                className="input-field pl-11"
               />
             </div>
           </div>
@@ -74,7 +74,7 @@ export function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
-                className="input-field pl-10"
+                className="input-field pl-11"
               />
             </div>
           </div>
@@ -85,17 +85,9 @@ export function LoginPage() {
           </button>
         </form>
 
-        <div className="mt-5 rounded-xl border border-gold/35 bg-paper p-3.5 text-xs text-slate-600 dark:border-[#24325a] dark:bg-[#0d162c] dark:text-slate-300 space-y-1.5">
-          <p className="flex items-center gap-1.5 font-semibold text-navy dark:text-gold">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            Local Evaluation Accounts
-          </p>
-          <p>
-            <strong>Admin:</strong> <code>admin@maaakshara.in</code> / <code>Admin@123456</code>
-          </p>
-          <p>
-            <strong>Reader:</strong> <code>reader@maaakshara.in</code> / <code>Reader@123456</code>
-          </p>
+        <div className="mt-5 rounded-xl border border-gold/30 bg-paper p-3 text-xs text-slate-600 dark:border-[#24325a] dark:bg-[#0d162c] dark:text-slate-300 flex items-center gap-2">
+          <ShieldCheck className="h-4 w-4 shrink-0 text-gold" />
+          <span>Protected by encrypted sessions and role-based access control.</span>
         </div>
 
         <p className="mt-6 text-center text-sm text-slate-500 dark:text-slate-400">
@@ -175,7 +167,7 @@ export function RegisterPage() {
                 value={form.full_name}
                 onChange={(e) => setForm({ ...form, full_name: e.target.value })}
                 placeholder="Dr. / Prof. / Your full name"
-                className="input-field pl-10"
+                className="input-field pl-11"
               />
             </div>
           </div>
@@ -193,7 +185,7 @@ export function RegisterPage() {
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                   placeholder="you@university.edu"
-                  className="input-field pl-10"
+                  className="input-field pl-11"
                 />
               </div>
             </div>
@@ -207,7 +199,7 @@ export function RegisterPage() {
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
                   placeholder="+91 98765 43210"
-                  className="input-field pl-10"
+                  className="input-field pl-11"
                 />
               </div>
             </div>
@@ -223,7 +215,7 @@ export function RegisterPage() {
                 value={form.institution}
                 onChange={(e) => setForm({ ...form, institution: e.target.value })}
                 placeholder="Department or college name"
-                className="input-field pl-10"
+                className="input-field pl-11"
               />
             </div>
           </div>

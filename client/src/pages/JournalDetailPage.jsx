@@ -19,6 +19,7 @@ import { apiRequest } from '../lib/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { useCheckout } from '../components/CheckoutModal.jsx';
+import { PreviewPdfCanvas } from '../components/PreviewPdfCanvas.jsx';
 import { formatInr, discountPercent } from '../lib/format.js';
 
 export function JournalDetailPage() {
@@ -335,7 +336,13 @@ export function JournalDetailPage() {
 
         <div className="grid gap-6 lg:grid-cols-12">
           {/* Structured TOC Table */}
-          <div className={journal.preview_image_url ? 'lg:col-span-7' : 'lg:col-span-12'}>
+          <div
+            className={
+              journal.preview_image_url || journal.has_preview_pdf
+                ? 'lg:col-span-7'
+                : 'lg:col-span-12'
+            }
+          >
             <div className="card-editorial overflow-hidden">
               <div className="bg-navy px-5 py-3.5 text-white flex items-center justify-between">
                 <h3 className="font-serif text-base font-semibold">Contents ({journal.toc?.length || 0} Papers)</h3>
@@ -417,34 +424,40 @@ export function JournalDetailPage() {
             </div>
           </div>
 
-          {/* Authentic Scanned Index Image Preview */}
-          {journal.preview_image_url && (
+          {/* Authentic Scanned Index Image OR Auto-Extracted Single-Page Preview PDF */}
+          {(journal.preview_image_url || journal.has_preview_pdf) && (
             <div className="lg:col-span-5">
-              <div className="card-editorial p-4">
-                <div className="mb-2.5 flex items-center justify-between">
+              <div className="card-editorial p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Index Preview Sheet
+                    Index Preview Sheet (Free Page Only)
                   </span>
-                  <button
-                    onClick={() => setZoomImg(true)}
-                    className="text-xs font-semibold text-royal hover:text-gold dark:text-gold"
-                  >
-                    Enlarge View
-                  </button>
+                  {journal.preview_image_url && (
+                    <button
+                      onClick={() => setZoomImg(true)}
+                      className="text-xs font-semibold text-royal hover:text-gold dark:text-gold"
+                    >
+                      Enlarge View
+                    </button>
+                  )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setZoomImg(true)}
-                  className="block w-full overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-[#24325a]"
-                >
-                  <img
-                    src={journal.preview_image_url}
-                    alt={`${journal.title} official contents page`}
-                    className="w-full object-contain protected-surface"
-                    onContextMenu={(e) => e.preventDefault()}
-                    draggable={false}
-                  />
-                </button>
+                {journal.preview_image_url ? (
+                  <button
+                    type="button"
+                    onClick={() => setZoomImg(true)}
+                    className="block w-full overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-[#24325a]"
+                  >
+                    <img
+                      src={journal.preview_image_url}
+                      alt={`${journal.title} official contents page`}
+                      className="w-full object-contain protected-surface"
+                      onContextMenu={(e) => e.preventDefault()}
+                      draggable={false}
+                    />
+                  </button>
+                ) : (
+                  <PreviewPdfCanvas slug={journal.slug} title={journal.title} />
+                )}
               </div>
             </div>
           )}

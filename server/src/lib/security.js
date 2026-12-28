@@ -84,6 +84,12 @@ export function signDemoSignature(orderId, paymentId) {
     .digest('hex');
 }
 
+export function isUuid(value) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    String(value || '')
+  );
+}
+
 export function slugify(text) {
   return String(text || '')
     .toLowerCase()
@@ -91,7 +97,9 @@ export function slugify(text) {
     .replace(/[^a-z0-9\s-]/g, '')
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
-    .slice(0, 90);
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 90)
+    .replace(/-+$/g, '');
 }
 
 export function sanitizeFilename(name, fallback = 'file') {

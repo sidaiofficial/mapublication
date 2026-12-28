@@ -13,6 +13,7 @@ import {
   BookOpen,
   Heart,
   ShoppingCart,
+  ChevronDown,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
@@ -20,18 +21,24 @@ import { useStore } from '../context/StoreContext.jsx';
 import { apiRequest } from '../lib/api.js';
 import { formatInr } from '../lib/format.js';
 
-const NAV_LINKS = [
+const PRIMARY_LINKS = [
   { to: '/', label: 'Home' },
   { to: '/journals', label: 'Journals' },
-  { to: '/books', label: 'Books' },
   { to: '/categories', label: 'Categories' },
-  { to: '/authors', label: 'Authors' },
-  { to: '/publish', label: 'Publish' },
-  { to: '/blog', label: 'Blog' },
-  { to: '/events', label: 'Events' },
+  { to: '/books', label: 'Books' },
   { to: '/about', label: 'About' },
   { to: '/contact', label: 'Contact' },
 ];
+
+const MORE_LINKS = [
+  { to: '/authors', label: 'Authors' },
+  { to: '/publish', label: 'Publish Your Book' },
+  { to: '/blog', label: 'Blog' },
+  { to: '/events', label: 'Events' },
+  { to: '/faq', label: 'FAQ' },
+];
+
+const NAV_LINKS = [...PRIMARY_LINKS, ...MORE_LINKS];
 
 export function BrandLogo({ compact = false }) {
   return (
@@ -61,16 +68,19 @@ export function Layout({ children }) {
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState([]);
   const [showSug, setShowSug] = useState(false);
   const searchRef = useRef(null);
   const menuRef = useRef(null);
+  const moreRef = useRef(null);
 
   useEffect(() => {
     const onClick = (e) => {
       if (searchRef.current && !searchRef.current.contains(e.target)) setShowSug(false);
       if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false);
+      if (moreRef.current && !moreRef.current.contains(e.target)) setMoreOpen(false);
     };
     document.addEventListener('click', onClick);
     return () => document.removeEventListener('click', onClick);
@@ -269,13 +279,13 @@ export function Layout({ children }) {
         <nav className="border-t border-white/10 bg-navy">
           <div className="mx-auto hidden max-w-7xl items-center justify-between px-4 sm:px-6 md:flex">
             <div className="flex items-center gap-1">
-              {NAV_LINKS.map((link) => (
+              {PRIMARY_LINKS.map((link) => (
                 <NavLink
                   key={link.to}
                   to={link.to}
                   end={link.to === '/'}
                   className={({ isActive }) =>
-                    `px-4 py-2.5 text-sm font-medium transition ${
+                    `px-3.5 py-2.5 text-sm font-medium whitespace-nowrap transition ${
                       isActive
                         ? 'border-b-2 border-gold text-gold'
                         : 'border-b-2 border-transparent text-slate-200 hover:text-gold'
@@ -285,6 +295,31 @@ export function Layout({ children }) {
                   {link.label}
                 </NavLink>
               ))}
+
+              <div className="relative" ref={moreRef}>
+                <button
+                  type="button"
+                  onClick={() => setMoreOpen((o) => !o)}
+                  className="inline-flex items-center gap-1 border-b-2 border-transparent px-3.5 py-2.5 text-sm font-medium text-slate-200 transition hover:text-gold"
+                >
+                  More
+                  <ChevronDown className={`h-3.5 w-3.5 transition ${moreOpen ? 'rotate-180' : ''}`} />
+                </button>
+                {moreOpen && (
+                  <div className="absolute left-0 top-full z-50 w-48 overflow-hidden rounded-b-xl border border-t-0 border-slate-200 bg-white py-1 text-sm text-navy shadow-xl dark:border-[#24325a] dark:bg-[#121d38] dark:text-slate-100">
+                    {MORE_LINKS.map((ml) => (
+                      <Link
+                        key={ml.to}
+                        to={ml.to}
+                        onClick={() => setMoreOpen(false)}
+                        className="block px-4 py-2 hover:bg-paper hover:text-royal dark:hover:bg-[#1b294d] dark:hover:text-gold"
+                      >
+                        {ml.label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
             <div className="flex items-center gap-4 text-xs text-slate-300">
               {user && (

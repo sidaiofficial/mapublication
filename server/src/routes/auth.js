@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { db } from '../lib/db.js';
 import { env } from '../config/env.js';
+import { sendWelcomeEmail } from '../lib/email.js';
 import {
   hashPassword,
   verifyPassword,
@@ -50,29 +51,32 @@ function setAuthCookie(res, token) {
   });
 }
 
-router.post(
-  '/register',
-  validate(registerSchema),
-  asyncHandler(async (req, res) => {
-    const { full_name, email, password, phone, institution } = req.validated;
-    const existing = await db.findUserByEmail(email);
-    if (existing) {
-      return res.status(409).json({ error: 'An account with this email already exists.' });
-    }
-    const password_hash = await hashPassword(password);
-    const user = await db.createUser({
-      full_name,
-      email,
-      password_hash,
-      phone,
-      institution,
-      role: 'user', // Always default to standard user; never accept role from client
-    });
-    const token = signAuthToken(user);
-    setAuthCookie(res, token);
-    res.status(201).json({ token, user: sanitizeUser(user) });
-  })
-);
+const handleRegister = asyncHandler(async (req, res) => {
+  const { full_name, email, password, phone, institution } = req.validated;
+  const existing = await db.findUserByEmail(email);
+  if (existing) {
+    return res.status(409).json({ error: 'An account with this email already exists.' });
+  }
+  const password_hash = await hashPassword(password);
+  const user = await db.createUser({
+    full_name,
+    email,
+    password_hash,
+    phone,
+    institution,
+    role: 'user', // Always default to standard user; never accept role from client
+  });
+  const token = signAuthToken(user);
+  setAuthCookie(res, token);
+
+  // Fire-and-forget welcome email via Resend (never blocks or fails signup)
+  sendWelcomeEmail(user).catch(() => {});
+
+  res.status(201).json({ token, user: sanitizeUser(user) });
+});
+
+router.post('/register', validate(registerSchema), handleRegister);
+router.post('/signup', validate(registerSchema), handleRegister);
 
 router.post(
   '/login',

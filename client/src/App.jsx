@@ -48,7 +48,9 @@ export default function App() {
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/policy/:type" element={<PolicyPage />} />
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/signin" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
+              <Route path="/signup" element={<RegisterPage />} />
 
               {/* Migrated Bookstore & Publishing Routes */}
               <Route path="/books" element={<BooksPage />} />

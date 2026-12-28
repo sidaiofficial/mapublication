@@ -4,7 +4,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { env, useSupabase, STORAGE_PATHS } from '../config/env.js';
 import { supabaseAdmin } from './supabase.js';
-import { hashPassword } from './security.js';
+import { hashPassword, isUuid } from './security.js';
 
 // =============================================================================
 // Local persistent store (fallback when SUPABASE_URL is not configured)
@@ -412,6 +412,7 @@ export const db = {
   },
 
   async findUserById(id) {
+    if (!id || (useSupabase && !isUuid(id))) return null;
     if (useSupabase) {
       const { data, error } = await supabaseAdmin
         .from('profiles')
@@ -598,6 +599,7 @@ export const db = {
   },
 
   async findJournalById(id) {
+    if (!id || (useSupabase && !isUuid(id))) return null;
     if (useSupabase) {
       const { data, error } = await supabaseAdmin
         .from('journals')
@@ -628,7 +630,7 @@ export const db = {
       editor_in_chief: payload.editor_in_chief || '',
       price_inr: Number(payload.price_inr || 0),
       mrp_inr: Number(payload.mrp_inr || payload.price_inr || 0),
-      category_id: payload.category_id || null,
+      category_id: isUuid(payload.category_id) ? payload.category_id : null,
       cover_url: payload.cover_url || '',
       preview_image_url: payload.preview_image_url || '',
       preview_pdf_path: payload.preview_pdf_path || '',
@@ -703,6 +705,50 @@ export const db = {
     }
   },
 
+  async registerJournalFile({
+    journal_id,
+    file_kind,
+    bucket_id,
+    object_path,
+    original_name = '',
+    mime_type = 'application/pdf',
+    size_bytes = 0,
+    uploaded_by = null,
+  }) {
+    if (!useSupabase || !supabaseAdmin) return null;
+    // Deactivate previous active entry for same journal + kind
+    await supabaseAdmin
+      .from('journal_files')
+      .update({ is_active: false })
+      .eq('journal_id', journal_id)
+      .eq('file_kind', file_kind)
+      .eq('is_active', true);
+
+    const { data, error } = await supabaseAdmin
+      .from('journal_files')
+      .upsert(
+        {
+          journal_id,
+          file_kind,
+          bucket_id,
+          object_path,
+          original_name,
+          mime_type,
+          size_bytes,
+          is_active: true,
+          uploaded_by: isUuid(uploaded_by) ? uploaded_by : null,
+        },
+        { onConflict: 'bucket_id,object_path' }
+      )
+      .select()
+      .single();
+    if (error) {
+      console.warn('[journal_files] Could not register file metadata:', error.message);
+      return null;
+    }
+    return data;
+  },
+
   // ── Table of Contents ─────────────────────────────────────────────────────
   async getJournalToc(journalId) {
     if (useSupabase) {
@@ -762,6 +808,7 @@ export const db = {
   },
 
   async findPlanById(id) {
+    if (!id || (useSupabase && !isUuid(id))) return null;
     if (useSupabase) {
       const { data, error } = await supabaseAdmin
         .from('subscription_plans')

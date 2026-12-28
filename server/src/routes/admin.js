@@ -2,10 +2,13 @@ import { Router } from 'express';
 import multer from 'multer';
 import { z } from 'zod';
 import { db } from '../lib/db.js';
+import { env } from '../config/env.js';
+import { extractIndexPreviewPdf } from '../lib/pdfPreview.js';
 import {
   sanitizeUser,
   sanitizeJournal,
   slugify,
+  isUuid,
   escapeCsvCell,
 } from '../lib/security.js';
 import {
@@ -29,11 +32,15 @@ const upload = multer({
     const allowedImg = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'];
     if (['full_pdf', 'preview_pdf'].includes(file.fieldname)) {
       if (!allowedPdf.includes(file.mimetype)) {
-        return cb(new Error('Only PDF files are allowed for journal documents.'));
+        const err = new Error('Only PDF files are allowed for journal documents.');
+        err.status = 400;
+        return cb(err);
       }
     } else if (['cover_image', 'preview_image'].includes(file.fieldname)) {
       if (!allowedImg.includes(file.mimetype)) {
-        return cb(new Error('Only PNG, JPEG, WebP, or SVG images are allowed.'));
+        const err = new Error('Only PNG, JPEG, WebP, or SVG images are allowed.');
+        err.status = 400;
+        return cb(err);
       }
     }
     cb(null, true);
@@ -228,12 +235,34 @@ router.post(
     let preview_pdf_path = '';
     let cover_url = String(body.cover_url || '').trim();
     let preview_image_url = String(body.preview_image_url || '').trim();
+    let detectedPageCount = Math.max(0, Number(body.page_count || 0));
+    const previewPageRequested = Math.max(1, parseInt(body.preview_page, 10) || 1);
+
+    let fullPdfSize = 0;
+    let previewPdfSize = 0;
 
     if (files.full_pdf?.[0]) {
-      full_pdf_path = await uploadPrivatePdf(files.full_pdf[0].buffer, files.full_pdf[0].originalname);
+      const f = files.full_pdf[0];
+      fullPdfSize = f.buffer.length;
+      full_pdf_path = await uploadPrivatePdf(f.buffer, f.originalname);
+
+      // Auto-detect page count & extract ONLY the Index/Preview page PDF if no separate preview was uploaded
+      const extracted = await extractIndexPreviewPdf(f.buffer, previewPageRequested);
+      if (extracted.pageCount > 0 && detectedPageCount === 0) {
+        detectedPageCount = extracted.pageCount;
+      }
+      if (!files.preview_pdf?.[0] && extracted.previewBuffer) {
+        previewPdfSize = extracted.previewBuffer.length;
+        preview_pdf_path = await uploadPrivatePdf(
+          extracted.previewBuffer,
+          `preview-p${extracted.extractedPage}-${f.originalname}`
+        );
+      }
     }
     if (files.preview_pdf?.[0]) {
-      preview_pdf_path = await uploadPrivatePdf(files.preview_pdf[0].buffer, files.preview_pdf[0].originalname);
+      const pf = files.preview_pdf[0];
+      previewPdfSize = pf.buffer.length;
+      preview_pdf_path = await uploadPrivatePdf(pf.buffer, pf.originalname);
     }
     if (files.cover_image?.[0]) {
       cover_url = await uploadPublicAsset(
@@ -252,8 +281,10 @@ router.post(
       );
     }
 
-    const priceInr = Math.max(0, Number(body.price_inr || 99));
-    const mrpInr = Math.max(priceInr, Number(body.mrp_inr || priceInr));
+    const rawPrice = Number(body.price_inr);
+    const priceInr = Number.isFinite(rawPrice) && rawPrice >= 0 ? rawPrice : 99;
+    const rawMrp = Number(body.mrp_inr);
+    const mrpInr = Number.isFinite(rawMrp) && rawMrp > 0 ? Math.max(rawMrp, priceInr) : priceInr;
 
     const journal = await db.createJournal({
       title,
@@ -263,14 +294,14 @@ router.post(
       issn: String(body.issn || '').trim(),
       volume: String(body.volume || '').trim(),
       issue: String(body.issue || '').trim(),
-      publication_year: Number(body.publication_year || new Date().getFullYear()),
-      page_count: Number(body.page_count || 0),
+      publication_year: Number(body.publication_year) || new Date().getFullYear(),
+      page_count: detectedPageCount,
       language: String(body.language || 'English').trim(),
       publisher: String(body.publisher || 'Maa Akshara Group of Publications').trim(),
       editor_in_chief: String(body.editor_in_chief || '').trim(),
       price_inr: priceInr,
       mrp_inr: mrpInr,
-      category_id: body.category_id || null,
+      category_id: isUuid(body.category_id) ? body.category_id : null,
       cover_url,
       preview_image_url,
       preview_pdf_path,
@@ -279,6 +310,32 @@ router.post(
       is_published: parseBool(body.is_published, true),
       created_by: req.user.id,
     });
+
+    // Keep Supabase journal_files table synchronized with Storage objects
+    if (full_pdf_path) {
+      await db.registerJournalFile({
+        journal_id: journal.id,
+        file_kind: 'full_pdf',
+        bucket_id: env.privatePdfBucket,
+        object_path: full_pdf_path,
+        original_name: files.full_pdf[0].originalname,
+        mime_type: 'application/pdf',
+        size_bytes: fullPdfSize,
+        uploaded_by: req.user.id,
+      });
+    }
+    if (preview_pdf_path) {
+      await db.registerJournalFile({
+        journal_id: journal.id,
+        file_kind: 'preview_pdf',
+        bucket_id: env.privatePdfBucket,
+        object_path: preview_pdf_path,
+        original_name: files.preview_pdf?.[0]?.originalname || `index-preview-${files.full_pdf?.[0]?.originalname || 'preview.pdf'}`,
+        mime_type: 'application/pdf',
+        size_bytes: previewPdfSize,
+        uploaded_by: req.user.id,
+      });
+    }
 
     const tocItems = parseTocJson(body.toc);
     const toc = tocItems ? await db.replaceJournalToc(journal.id, tocItems) : [];
@@ -313,22 +370,59 @@ router.put(
       'preview_image_url',
     ];
     for (const f of textFields) {
-      if (body[f] !== undefined) patch[f] = String(body[f]).trim() || (f === 'category_id' ? null : '');
+      if (body[f] !== undefined) {
+        const val = String(body[f]).trim();
+        patch[f] = f === 'category_id' ? (isUuid(val) ? val : null) : val;
+      }
     }
-    if (body.publication_year !== undefined) patch.publication_year = Number(body.publication_year);
-    if (body.page_count !== undefined) patch.page_count = Number(body.page_count);
-    if (body.price_inr !== undefined) patch.price_inr = Math.max(0, Number(body.price_inr));
-    if (body.mrp_inr !== undefined) patch.mrp_inr = Math.max(0, Number(body.mrp_inr));
+    if (body.publication_year !== undefined) {
+      patch.publication_year = Number(body.publication_year) || existing.publication_year;
+    }
+    if (body.page_count !== undefined) {
+      patch.page_count = Math.max(0, Number(body.page_count) || 0);
+    }
+    if (body.price_inr !== undefined || body.mrp_inr !== undefined) {
+      const nextPrice =
+        body.price_inr !== undefined
+          ? Math.max(0, Number(body.price_inr) || 0)
+          : Number(existing.price_inr || 0);
+      const rawMrp =
+        body.mrp_inr !== undefined ? Number(body.mrp_inr) : Number(existing.mrp_inr || 0);
+      patch.price_inr = nextPrice;
+      patch.mrp_inr = Number.isFinite(rawMrp) && rawMrp > 0 ? Math.max(rawMrp, nextPrice) : nextPrice;
+    }
     if (body.is_featured !== undefined) patch.is_featured = parseBool(body.is_featured);
     if (body.is_published !== undefined) patch.is_published = parseBool(body.is_published);
 
+    const previewPageRequested = Math.max(1, parseInt(body.preview_page, 10) || 1);
+    let fullPdfSize = 0;
+    let previewPdfSize = 0;
+
     if (files.full_pdf?.[0]) {
-      const nextPdf = await uploadPrivatePdf(files.full_pdf[0].buffer, files.full_pdf[0].originalname);
+      const f = files.full_pdf[0];
+      fullPdfSize = f.buffer.length;
+      const nextPdf = await uploadPrivatePdf(f.buffer, f.originalname);
       if (existing.full_pdf_path) await deletePrivatePdf(existing.full_pdf_path);
       patch.full_pdf_path = nextPdf;
+
+      const extracted = await extractIndexPreviewPdf(f.buffer, previewPageRequested);
+      if (extracted.pageCount > 0 && (!body.page_count || Number(body.page_count) === 0)) {
+        patch.page_count = extracted.pageCount;
+      }
+      if (!files.preview_pdf?.[0] && extracted.previewBuffer) {
+        previewPdfSize = extracted.previewBuffer.length;
+        const nextPrev = await uploadPrivatePdf(
+          extracted.previewBuffer,
+          `preview-p${extracted.extractedPage}-${f.originalname}`
+        );
+        if (existing.preview_pdf_path) await deletePrivatePdf(existing.preview_pdf_path);
+        patch.preview_pdf_path = nextPrev;
+      }
     }
     if (files.preview_pdf?.[0]) {
-      const nextPrev = await uploadPrivatePdf(files.preview_pdf[0].buffer, files.preview_pdf[0].originalname);
+      const pf = files.preview_pdf[0];
+      previewPdfSize = pf.buffer.length;
+      const nextPrev = await uploadPrivatePdf(pf.buffer, pf.originalname);
       if (existing.preview_pdf_path) await deletePrivatePdf(existing.preview_pdf_path);
       patch.preview_pdf_path = nextPrev;
     }
@@ -350,6 +444,32 @@ router.put(
     }
 
     const updated = await db.updateJournal(existing.id, patch);
+
+    if (patch.full_pdf_path) {
+      await db.registerJournalFile({
+        journal_id: existing.id,
+        file_kind: 'full_pdf',
+        bucket_id: env.privatePdfBucket,
+        object_path: patch.full_pdf_path,
+        original_name: files.full_pdf[0].originalname,
+        mime_type: 'application/pdf',
+        size_bytes: fullPdfSize,
+        uploaded_by: req.user.id,
+      });
+    }
+    if (patch.preview_pdf_path) {
+      await db.registerJournalFile({
+        journal_id: existing.id,
+        file_kind: 'preview_pdf',
+        bucket_id: env.privatePdfBucket,
+        object_path: patch.preview_pdf_path,
+        original_name: files.preview_pdf?.[0]?.originalname || `index-preview-${files.full_pdf?.[0]?.originalname || 'preview.pdf'}`,
+        mime_type: 'application/pdf',
+        size_bytes: previewPdfSize,
+        uploaded_by: req.user.id,
+      });
+    }
+
     const tocItems = parseTocJson(body.toc);
     const toc = tocItems
       ? await db.replaceJournalToc(existing.id, tocItems)
