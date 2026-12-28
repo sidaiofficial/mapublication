@@ -191,7 +191,7 @@ export function RegisterPage() {
             </p>
           ) : (
             <p className="text-sm text-amber-800 dark:text-amber-200">
-              Your account (<strong>{signupResult.user.email}</strong>) is saved in Supabase, but
+              Your account (<strong>{signupResult.user.email}</strong>) was created, but
               Resend could not send the confirmation email yet:{' '}
               <span className="font-medium">{signupResult.email_error || 'Verify your sending domain in Resend.'}</span>
             </p>
