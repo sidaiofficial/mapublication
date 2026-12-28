@@ -31,8 +31,10 @@ export const env = {
   defaultAdminPassword: process.env.DEFAULT_ADMIN_PASSWORD || 'MaaAkshara@2026',
 
   supabaseUrl: process.env.SUPABASE_URL || '',
-  supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
-  supabaseAnonKey: process.env.SUPABASE_ANON_KEY || '',
+  supabaseServiceRoleKey:
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '',
+  supabaseAnonKey:
+    process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || '',
   privatePdfBucket: process.env.SUPABASE_PRIVATE_PDF_BUCKET || 'journal-pdfs',
   publicAssetBucket: process.env.SUPABASE_PUBLIC_ASSET_BUCKET || 'journal-assets',
 

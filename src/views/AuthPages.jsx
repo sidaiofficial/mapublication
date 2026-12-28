@@ -19,10 +19,13 @@ export function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState('');
+  const [resending, setResending] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setBusy(true);
+    setUnconfirmedEmail('');
     try {
       const user = await login(email, password);
       notify(`Welcome back, ${user.full_name}!`, 'success');
@@ -30,9 +33,28 @@ export function LoginPage() {
       else if (user.role === 'admin') navigate('/admin', { replace: true });
       else navigate('/dashboard', { replace: true });
     } catch (err) {
+      if (err.data?.needs_confirmation) {
+        setUnconfirmedEmail(err.data.email || email);
+      }
       notify(err.message || 'Sign in failed.', 'error');
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleResendFromLogin = async () => {
+    if (!unconfirmedEmail) return;
+    setResending(true);
+    try {
+      const res = await apiRequest('/auth/resend-confirmation', {
+        method: 'POST',
+        body: { email: unconfirmedEmail },
+      });
+      notify(res.message || 'Confirmation email resent.', 'success');
+    } catch (err) {
+      notify(err.message, 'error');
+    } finally {
+      setResending(false);
     }
   };
 
@@ -94,6 +116,27 @@ export function LoginPage() {
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             Sign In
           </button>
+
+          {unconfirmedEmail && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800/50 dark:bg-amber-950/30 dark:text-amber-200 space-y-2">
+              <p className="flex items-start gap-2">
+                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>
+                  Your email (<strong>{unconfirmedEmail}</strong>) is not confirmed yet. Click the
+                  link in your inbox before signing in.
+                </span>
+              </p>
+              <button
+                type="button"
+                onClick={handleResendFromLogin}
+                disabled={resending}
+                className="btn-outline w-full py-1.5 text-xs"
+              >
+                {resending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                Resend Confirmation Email
+              </button>
+            </div>
+          )}
         </form>
 
         <div className="mt-5 rounded-xl border border-gold/30 bg-paper p-3 text-xs text-slate-600 dark:border-[#24325a] dark:bg-[#0d162c] dark:text-slate-300 flex items-center gap-2">
@@ -182,12 +225,12 @@ export function RegisterPage() {
             {signupResult.email_sent ? <CheckCircle2 className="h-7 w-7" /> : <AlertTriangle className="h-7 w-7" />}
           </div>
           <h1 className="font-serif text-3xl font-bold text-navy dark:text-white">
-            Account Created
+            {signupResult.requires_confirmation ? 'Verify Your Email' : 'Account Created'}
           </h1>
           {signupResult.email_sent ? (
             <p className="text-sm text-slate-600 dark:text-slate-300">
-              We sent a confirmation link to <strong>{signupResult.user.email}</strong>. Please
-              check your inbox (and spam folder) to verify your email.
+              We sent a confirmation link to <strong>{signupResult.user.email}</strong>. Click the
+              link in your inbox (or spam folder) to verify your account before signing in.
             </p>
           ) : (
             <p className="text-sm text-amber-800 dark:text-amber-200">
@@ -197,9 +240,15 @@ export function RegisterPage() {
             </p>
           )}
           <div className="flex flex-col gap-2.5 pt-2">
-            <button onClick={() => navigate('/dashboard', { replace: true })} className="btn-gold w-full py-3">
-              Go to My Dashboard
-            </button>
+            {signupResult.requires_confirmation ? (
+              <button onClick={() => navigate('/login', { replace: true })} className="btn-gold w-full py-3">
+                Go to Sign In
+              </button>
+            ) : (
+              <button onClick={() => navigate('/dashboard', { replace: true })} className="btn-gold w-full py-3">
+                Go to My Dashboard
+              </button>
+            )}
             <button onClick={handleResend} disabled={resending} className="btn-outline w-full py-2.5">
               {resending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               Resend Confirmation Email

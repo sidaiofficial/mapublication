@@ -45,9 +45,11 @@ export function AuthProvider({ children }) {
       method: 'POST',
       body: payload,
     });
-    setStoredToken(data.token);
-    setUser(data.user);
-    setActiveSubscription(null);
+    if (data.token && !data.requires_confirmation) {
+      setStoredToken(data.token);
+      setUser(data.user);
+      setActiveSubscription(null);
+    }
     return data;
   };
 

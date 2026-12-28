@@ -92,6 +92,15 @@ export async function POST(req, { params }) {
     }
 
     if (action === 'register' || action === 'signup') {
+      if (process.env.VERCEL && !useSupabase) {
+        return NextResponse.json(
+          {
+            error:
+              'Database is not connected on Vercel: SUPABASE_SERVICE_ROLE_KEY is missing in Project Settings → Environment Variables.',
+          },
+          { status: 503 }
+        );
+      }
       const { full_name, email, password, phone, institution } = registerSchema.parse(
         await req.json()
       );
@@ -191,16 +200,33 @@ export async function POST(req, { params }) {
         emailResult = await sendWelcomeEmail(user);
       }
 
+      // Require email confirmation when Supabase Auth is active — do NOT auto-login!
+      if (useSupabase && supabaseAdmin) {
+        return NextResponse.json(
+          {
+            ok: true,
+            requires_confirmation: true,
+            email: user.email,
+            user: sanitizeUser(user),
+            email_sent: Boolean(emailResult?.sent),
+            email_error: emailResult?.sent ? null : emailResult?.error || emailResult?.reason || null,
+            message: emailResult?.sent
+              ? `Account created! Please click the confirmation link sent to ${user.email} before signing in.`
+              : `Account created in Supabase, but the confirmation email could not be sent yet.`,
+          },
+          { status: 201 }
+        );
+      }
+
       const token = signAuthToken(user);
       const res = NextResponse.json(
         {
           token,
+          requires_confirmation: false,
           user: sanitizeUser(user),
           email_sent: Boolean(emailResult?.sent),
           email_error: emailResult?.sent ? null : emailResult?.error || emailResult?.reason || null,
-          message: emailResult?.sent
-            ? `Account created! Confirmation email sent to ${user.email}.`
-            : 'Account created successfully in Supabase.',
+          message: 'Account created locally (Supabase service key not configured).',
         },
         { status: 201 }
       );
@@ -269,6 +295,24 @@ export async function POST(req, { params }) {
       if (!valid) {
         return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
       }
+
+      // Block sign-in until email address is confirmed in Supabase Auth
+      if (useSupabase && supabaseAdmin && (user.auth_user_id || user.id)) {
+        const { data: authData } = await supabaseAdmin.auth.admin.getUserById(
+          user.auth_user_id || user.id
+        );
+        if (authData?.user && !authData.user.email_confirmed_at) {
+          return NextResponse.json(
+            {
+              error: 'Please confirm your email address before signing in. Check your inbox or click Resend Confirmation Email.',
+              needs_confirmation: true,
+              email: user.email,
+            },
+            { status: 403 }
+          );
+        }
+      }
+
       const token = signAuthToken(user);
       const res = NextResponse.json({ token, user: sanitizeUser(user) });
       setAuthCookie(res, token);
