@@ -46,7 +46,7 @@ export function AuthProvider({ children }) {
     setStoredToken(data.token);
     setUser(data.user);
     setActiveSubscription(null);
-    return data.user;
+    return data;
   };
 
   const logout = async () => {

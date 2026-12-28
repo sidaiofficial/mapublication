@@ -9,3 +9,13 @@ export const supabaseAdmin = useSupabase
       },
     })
   : null;
+
+export const supabasePublic =
+  useSupabase && env.supabaseAnonKey
+    ? createClient(env.supabaseUrl, env.supabaseAnonKey, {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+        },
+      })
+    : null;

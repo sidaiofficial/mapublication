@@ -64,6 +64,29 @@ export async function sendEmail({ to, subject, html, text }) {
   }
 }
 
+export async function sendConfirmationEmail({ user, confirmUrl }) {
+  const safeName = escapeHtml(user.full_name || 'Reader');
+  const html = wrapLayout(
+    'Confirm Your Email Address',
+    `<p>Namaste <strong>${safeName}</strong>,</p>
+     <p>Thank you for registering with <strong>Maa Akshara Publications</strong>. Please confirm your email address to verify your reader account:</p>
+     <p style="margin:24px 0;">
+       <a href="${escapeHtml(confirmUrl)}" style="display:inline-block;background:#c9a24b;color:#0b1b3a;text-decoration:none;font-weight:700;padding:12px 24px;border-radius:8px;">
+         Confirm Email Address
+       </a>
+     </p>
+     <p style="font-size:12px;color:#64748b;word-break:break-all;">If the button does not work, copy and paste this link into your browser:<br>${escapeHtml(confirmUrl)}</p>
+     <p style="font-size:12px;color:#64748b;">Registered Email: ${escapeHtml(user.email)}</p>`
+  );
+
+  return sendEmail({
+    to: user.email,
+    subject: 'Confirm your email — Maa Akshara Publications',
+    html,
+    text: `Namaste ${user.full_name}, please confirm your email address for Maa Akshara Publications: ${confirmUrl}`,
+  });
+}
+
 export async function sendWelcomeEmail(user) {
   const safeName = escapeHtml(user.full_name);
   const loginUrl = `${env.clientUrl.split(',')[0].trim()}/journals`;
