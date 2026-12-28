@@ -10,23 +10,33 @@ export const PROJECT_ROOT = path.resolve(SERVER_ROOT, '..');
 dotenv.config({ path: path.join(SERVER_ROOT, '.env') });
 
 const isProd = process.env.NODE_ENV === 'production';
+const isVercel = Boolean(process.env.VERCEL);
 
 export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   isProd,
+  isVercel,
   port: Number(process.env.PORT || 5000),
-  clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  clientUrl:
+    process.env.CLIENT_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : 'http://localhost:5173'),
   allowDemoMode: process.env.ALLOW_DEMO_MODE !== 'false',
 
   jwtSecret:
     process.env.JWT_SECRET ||
-    (isProd ? '' : 'dev-only-insecure-jwt-secret-replace-me'),
+    (isProd && !isVercel ? '' : process.env.JWT_SECRET || 'dev-only-insecure-jwt-secret-replace-me'),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   readerTokenSecret:
     process.env.READER_TOKEN_SECRET ||
-    (isProd ? '' : 'dev-only-insecure-reader-secret-replace-me'),
+    (isProd && !isVercel
+      ? ''
+      : process.env.READER_TOKEN_SECRET || 'dev-only-insecure-reader-secret-replace-me'),
   readerTokenTtlSeconds: Number(process.env.READER_TOKEN_TTL_SECONDS || 300),
-  cookieSecure: process.env.COOKIE_SECURE === 'true' || isProd,
+  cookieSecure: process.env.COOKIE_SECURE === 'true' || isProd || isVercel,
 
   defaultAdminEmail: process.env.DEFAULT_ADMIN_EMAIL || 'maaaksharapublication@gmail.com',
   defaultAdminPassword: process.env.DEFAULT_ADMIN_PASSWORD || 'MaaAkshara@2026',
@@ -51,13 +61,14 @@ export const useSupabase = Boolean(env.supabaseUrl && env.supabaseServiceRoleKey
 export const useLiveRazorpay = Boolean(env.razorpayKeyId && env.razorpayKeySecret);
 export const useResend = Boolean(env.resendApiKey);
 
-if (isProd && (!env.jwtSecret || !env.readerTokenSecret)) {
+if (isProd && !isVercel && (!env.jwtSecret || !env.readerTokenSecret)) {
   throw new Error('JWT_SECRET and READER_TOKEN_SECRET must be set in production.');
 }
 
+const STORAGE_BASE = isVercel ? '/tmp/maa-akshara-storage' : path.join(SERVER_ROOT, 'storage');
 export const STORAGE_PATHS = {
-  privatePdfs: path.join(SERVER_ROOT, 'storage', 'private'),
-  previews: path.join(SERVER_ROOT, 'storage', 'previews'),
-  covers: path.join(SERVER_ROOT, 'storage', 'covers'),
-  dataFile: path.join(SERVER_ROOT, 'data', 'db.json'),
+  privatePdfs: path.join(STORAGE_BASE, 'private'),
+  previews: path.join(STORAGE_BASE, 'previews'),
+  covers: path.join(STORAGE_BASE, 'covers'),
+  dataFile: isVercel ? '/tmp/maa-akshara-db.json' : path.join(SERVER_ROOT, 'data', 'db.json'),
 };

@@ -2,14 +2,31 @@
   "name": "maa-akshara-journal-platform",
   "version": "1.0.0",
   "private": true,
-  "description": "Maa Akshara Publications — Modern Journal Publishing Platform with React, Express, Supabase, Razorpay, and Secure PDF Reader",
+  "type": "module",
+  "description": "Maa Akshara Publications — Modern Journal Publishing Platform with React, Express, Supabase, Razorpay, Resend, and Secure PDF Reader",
   "scripts": {
     "install:all": "npm --prefix server install && npm --prefix client install",
     "dev:server": "npm --prefix server run dev",
     "dev:client": "npm --prefix client run dev",
     "build": "npm --prefix client run build",
-    "start": "npm --prefix server run start",
+    "start": "node server/src/index.js",
     "seed:pdfs": "npm --prefix server run seed:pdfs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1",
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^1.4.5-lts.1",
+    "pdf-lib": "^1.17.1",
+    "pdfkit": "^0.16.0",
+    "razorpay": "^2.9.6",
+    "zod": "^3.24.2"
   },
   "engines": {
     "node": ">=20.0.0"

@@ -1,11 +1,21 @@
 {
-  "buildCommand": "npm --prefix client install && npm --prefix client run build",
+  "installCommand": "npm install --no-audit --no-fund && npm --prefix client install --no-audit --no-fund",
+  "buildCommand": "npm --prefix client run build",
   "outputDirectory": "client/dist",
-  "framework": "vite",
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 30,
+      "includeFiles": "server/src/**"
+    }
+  },
   "rewrites": [
     {
-      "source": "/api/:path*",
-      "destination": "https://YOUR_BACKEND_API_DOMAIN.onrender.com/api/:path*"
+      "source": "/api/(.*)",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/api",
+      "destination": "/api/index.js"
     },
     {
       "source": "/(.*)",

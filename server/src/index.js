@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -19,8 +20,8 @@ import adminRoutes from './routes/admin.js';
 
 const app = express();
 
-// Trust proxy when hosted behind Render/Railway/Nginx
-if (env.isProd) {
+// Trust proxy when hosted behind Render/Railway/Vercel/Nginx
+if (env.isProd || env.isVercel) {
   app.set('trust proxy', 1);
 }
 
@@ -32,23 +33,28 @@ app.use(
   })
 );
 
-// CORS
+// CORS — allows configured origins + same-origin Vercel production/preview URLs
 const allowedOrigins = env.clientUrl
   .split(',')
   .map((o) => o.trim())
   .filter(Boolean);
 
-app.use(
-  cors({
+app.use((req, res, next) => {
+  const host = req.headers['x-forwarded-host'] || req.headers.host;
+  const proto = req.headers['x-forwarded-proto'] || 'https';
+  const sameOrigin = host ? `${proto}://${host}` : '';
+  return cors({
     origin(origin, cb) {
       if (!origin) return cb(null, true);
+      if (origin === sameOrigin) return cb(null, true);
       if (allowedOrigins.includes(origin) || !env.isProd) return cb(null, true);
+      if (env.isVercel && origin.endsWith('.vercel.app')) return cb(null, true);
       return cb(new Error('CORS origin not allowed'));
     },
     credentials: true,
     exposedHeaders: ['Content-Length'],
-  })
-);
+  })(req, res, next);
+});
 
 // Capture rawBody specifically for Razorpay webhook signature verification
 app.use(
@@ -115,9 +121,10 @@ app.use('/api/reader', readerRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/admin', adminRoutes);
 
-// Serve built React app in production (single-service deployment support)
+// Serve built React app in standalone production (Render/Docker/local)
+// On Vercel, CDN serves client/dist directly so Express skips static serving.
 const clientDist = path.join(PROJECT_ROOT, 'client', 'dist');
-if (fs.existsSync(clientDist)) {
+if (!env.isVercel && fs.existsSync(clientDist)) {
   app.use(express.static(clientDist));
   app.get('*', (req, res) => {
     if (req.path.startsWith('/api/')) {
@@ -147,7 +154,16 @@ async function start() {
   });
 }
 
-start().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+const isMainModule =
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (!env.isVercel && isMainModule) {
+  start().catch((err) => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  });
+}
+
+export { app };
+export default app;

@@ -45,7 +45,7 @@ function setAuthCookie(res, token) {
   res.cookie('ma_token', token, {
     httpOnly: true,
     secure: env.cookieSecure,
-    sameSite: env.cookieSecure ? 'none' : 'lax',
+    sameSite: env.isVercel ? 'lax' : env.cookieSecure ? 'none' : 'lax',
     maxAge: 7 * 24 * 60 * 60 * 1000,
     path: '/',
   });
