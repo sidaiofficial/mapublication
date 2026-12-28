@@ -3,6 +3,9 @@ dist/
 build/
 .env
 .env.local
+.env.vercel
+.env.*.local
+!.env.example
 server/.env
 client/.env
 server/storage/private/*.pdf
