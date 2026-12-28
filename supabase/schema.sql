@@ -156,7 +156,7 @@ create index if not exists idx_journal_files_path on public.journal_files (bucke
 -- ─── 7. Journal Pricing History (Immutable Audit Trail) ──────────────────────
 create table if not exists public.journal_pricing_history (
   id             uuid primary key default gen_random_uuid(),
-  journal_id     uuid not null references public.journals(id) on delete cascade,
+  journal_id     uuid references public.journals(id) on delete set null,
   old_price_inr  numeric(10,2),
   new_price_inr  numeric(10,2) not null,
   old_mrp_inr    numeric(10,2),

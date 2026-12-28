@@ -135,11 +135,25 @@ export function HomePage() {
                     to={`/journals/${j.slug}`}
                     className={`relative overflow-hidden rounded-r-xl rounded-l-sm border border-gold/40 bg-navy-deep transition duration-300 hover:-translate-y-2 hover:z-40 ${classes}`}
                   >
-                    <img
-                      src={j.cover_url}
-                      alt={j.title}
-                      className="aspect-[5/7] w-full object-cover"
-                    />
+                    {j.cover_url ? (
+                      <img
+                        src={j.cover_url}
+                        alt={j.title}
+                        className="aspect-[5/7] w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex aspect-[5/7] w-full flex-col justify-between bg-gradient-to-br from-navy via-navy-soft to-navy-deep p-4 text-white">
+                        <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-gold">
+                          Maa Akshara
+                        </span>
+                        <span className="font-serif text-lg font-bold leading-snug line-clamp-3">
+                          {j.title}
+                        </span>
+                        <span className="text-[10px] text-gold">
+                          {j.volume} {j.issue}
+                        </span>
+                      </div>
+                    )}
                   </Link>
                 );
               })}
