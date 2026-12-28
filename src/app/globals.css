@@ -1,0 +1,103 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    font-family: var(--font-poppins), system-ui, sans-serif;
+    overflow-x: clip;
+  }
+
+  img, svg, video, canvas {
+    max-width: 100%;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-playfair), var(--font-devanagari), Georgia, serif;
+  }
+
+  :focus-visible {
+    outline: 2px solid #c9a24b;
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .btn-gold {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-navy transition-all duration-200 hover:-translate-y-0.5 hover:bg-gold-light hover:shadow-gold active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-navy {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-navy px-5 py-2.5 text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-navy-soft active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-royal dark:hover:bg-blue-600;
+  }
+
+  .btn-outline-gold {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-gold px-5 py-2.5 text-sm font-semibold text-gold transition-all duration-200 hover:bg-gold/10;
+  }
+
+  .btn-outline {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-navy transition hover:border-gold hover:text-royal dark:border-slate-700 dark:bg-[#121d38] dark:text-slate-100 dark:hover:border-gold;
+  }
+
+  .card-editorial {
+    @apply rounded-2xl border border-[#e2e4ea] bg-white shadow-sm transition-all duration-200 dark:border-[#24325a] dark:bg-[#121d38];
+  }
+
+  .input-field {
+    @apply w-full rounded-lg border border-[#d6dae4] bg-white px-3.5 py-2.5 text-sm leading-5 text-[#14213d] placeholder:text-slate-400 transition focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/25 dark:border-[#2d3e6b] dark:bg-[#0d162c] dark:text-slate-100;
+  }
+
+  .gold-rule {
+    @apply mt-2 h-[3px] w-14 rounded-full bg-gold;
+  }
+}
+
+/* Protected Reader Styles */
+.protected-surface {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.protected-surface canvas {
+  pointer-events: none;
+}
+
+@media print {
+  body.reader-active * {
+    display: none !important;
+    visibility: hidden !important;
+  }
+  body.reader-active::after {
+    content: 'Printing is disabled for this protected journal edition — © Maa Akshara Group of Publications.';
+    display: block !important;
+    visibility: visible !important;
+    padding: 80px 40px;
+    text-align: center;
+    font-family: Georgia, serif;
+    font-size: 20px;
+    color: #0b1b3a;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #c5cbd8;
+  border-radius: 999px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #2b3c66;
+}
